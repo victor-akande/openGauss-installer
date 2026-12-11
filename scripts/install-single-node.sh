@@ -15,6 +15,7 @@ readonly INSTALL_ROOT="/opt/hcie-opengauss/${VERSION}"
 readonly CLUSTER_ROOT='/opt/huawei/install'
 readonly PORT='15400'
 readonly LOCK_FILE='/run/lock/opengauss-single-node-install.lock'
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 fail() {
   printf 'ERROR: %s\n' "$*" >&2
@@ -84,6 +85,9 @@ command -v curl >/dev/null || fail 'curl was not found after dependency installa
 
 info 'Download and verify the official openGauss package'
 install -d -m 0755 "$INSTALL_ROOT"
+if [[ -r "${SCRIPT_DIR}/repair-dhcp-ip.sh" ]]; then
+  install -m 0750 "${SCRIPT_DIR}/repair-dhcp-ip.sh" "${INSTALL_ROOT}/repair-dhcp-ip.sh"
+fi
 PACKAGE_PATH="${INSTALL_ROOT}/${PACKAGE_NAME}"
 curl --fail --location --retry 3 --output "$PACKAGE_PATH" "$PACKAGE_URL"
 printf '%s  %s\n' "$PACKAGE_SHA256" "$PACKAGE_PATH" | sha256sum --check -

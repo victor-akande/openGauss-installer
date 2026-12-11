@@ -6,7 +6,7 @@ Small, reviewable installation helpers for openGauss lab and evaluation environm
 
 The maintained installer supports a **single-node openGauss 7.0.0 Enterprise installation on openEuler 24.03 x86_64**. It was exercised on openEuler 24.03 LTS SP3. Other operating systems, architectures, versions, and high-availability topologies are not covered by the automated installer.
 
-Start with the [installation guide](docs/single-node-openeuler-24.03-v7.md). It explains prerequisites, the interactive install, validation, and known limitations. The installer is [`scripts/install-single-node.sh`](scripts/install-single-node.sh); it verifies the official package checksum and leaves vendor prompts visible.
+Start with the [installation guide](docs/single-node-openeuler-24.03-v7.md). It explains prerequisites, the interactive install, validation, DHCP recovery, and known limitations. The installer is [`scripts/install-single-node.sh`](scripts/install-single-node.sh); it verifies the official package checksum and leaves vendor prompts visible. The [`repair-dhcp-ip.sh`](scripts/repair-dhcp-ip.sh) helper detects the active NIC address and repairs a single-node cluster after DHCP changes it.
 
 ## Repository layout
 

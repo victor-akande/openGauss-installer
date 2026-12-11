@@ -16,7 +16,7 @@ Do not run this on a host that already has an openGauss installation under `/opt
 
 ## What the installer changes
 
-The installer downloads the official V7 package, verifies its pinned SHA-256, installs the `curl`, `tar`, `bzip2`, and `openblas` OS packages, extracts the database and management packages under `/opt/hcie-opengauss/7.0.0`, appends a node mapping to `/etc/hosts` only when it is missing, and runs the vendor pre-install and install programs.
+The installer downloads the official V7 package, verifies its pinned SHA-256, installs the `curl`, `tar`, `bzip2`, and `openblas` OS packages, extracts the database and management packages under `/opt/hcie-opengauss/7.0.0`, installs the DHCP recovery helper at `/opt/hcie-opengauss/7.0.0/repair-dhcp-ip.sh`, appends a node mapping to `/etc/hosts` only when it is missing, and runs the vendor pre-install and install programs.
 
 It does not disable SELinux or firewalld, change `sshd_config` or the hostname, alter swap, reboot the host, automate vendor prompts, or save the database password. The vendor pre-install tool may establish temporary root SSH trust during its interactive setup; the installer passes `--delete-root-trust` to request cleanup afterward. Package installation and database deployment require root and `omm` permissions respectively.
 
@@ -41,7 +41,38 @@ When `gs_install` prompts for a database password, enter a strong, unique passwo
 
 Installation does not require a general-purpose initialization script. Run the vendor `gs_checkos` checks and assess each reported item against the host's role and policy. For reproducing the HCIE VM only, [host tuning notes](host-tuning.md) record the observed settings and `scripts/apply-hcie-lab-tuning.sh` can apply them at runtime after an explicit confirmation. Those settings are not universally appropriate and are not applied by the installer.
 
-The tested VM uses a DHCP address. If its address changes after installation, update the cluster XML and generated static configuration using the matching V7 management tools before restarting the database. See the [openGauss `gs_om` reference](https://docs.opengauss.org/en/docs/latest/tool_and_commandreference/gs_om.html). A DHCP reservation avoids this repair.
+## Recover after DHCP changes the IP address
+
+The recovery helper is installed at `/opt/hcie-opengauss/7.0.0/repair-dhcp-ip.sh`. It chooses the IPv4 source address on the default-route NIC automatically. It updates `/etc/hosts`, the cluster XML, `postgresql.conf`, and `pg_hba.conf`; then it regenerates and distributes the static configuration with `gs_om`, starts the cluster, and confirms it is `Normal`. The static configuration is regenerated using the [V7 `gs_om` tool](https://docs.opengauss.org/en/docs/7.0.0/tool_and_commandreference/gs_om.html).
+
+Run the dry-run first, from the VM console or an SSH session to the VM's current address:
+
+```bash
+sudo bash /opt/hcie-opengauss/7.0.0/repair-dhcp-ip.sh --dry-run
+```
+
+Check the reported NIC and new IP. If the database NIC is not the default-route NIC, specify it explicitly:
+
+```bash
+sudo bash /opt/hcie-opengauss/7.0.0/repair-dhcp-ip.sh --interface enp1s0 --dry-run
+```
+
+When the detected address is correct, run the repair and type `REPAIR` at its confirmation prompt:
+
+```bash
+sudo bash /opt/hcie-opengauss/7.0.0/repair-dhcp-ip.sh
+```
+
+The script saves protected copies of the four edited files in a unique directory under `/var/backups`, stops the local database cleanly if it is running, updates the address, regenerates static configuration, and restarts the cluster. If it fails after stopping the database, it prints the backup path and does not roll configuration back automatically. Inspect the error and logs, correct the issue, then rerun; the file updates are safe to repeat. It does not restore an address that DHCP has already released. If the configured and active address already match and the cluster is healthy, it exits without restarting the database.
+
+For an existing installation created before this helper was added, download the current `V7` branch and install the helper once:
+
+```bash
+sudo git clone --branch V7 https://github.com/victor-akande/openGauss-installer.git /opt/hcie-opengauss-installer
+sudo install -m 0750 /opt/hcie-opengauss-installer/scripts/repair-dhcp-ip.sh /opt/hcie-opengauss/v7.0.0/repair-dhcp-ip.sh
+```
+
+Reserve the DHCP address if possible; the helper is for recovering from a change, not a substitute for stable addressing.
 
 ## Verify and connect
 
