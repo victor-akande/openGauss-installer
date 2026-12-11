@@ -1,0 +1,23 @@
+# Downloaded openGauss packages and extracted payloads
+*.tar.gz
+*.tar.bz2
+*.rpm
+/downloads/
+/build/
+
+# Host-specific configuration and secrets
+*.local.xml
+cluster_config*.xml
+*.secret
+*.pass
+*.dbpass
+*.env
+.env
+.env.*
+*.key
+*.pem
+
+# Logs and database data
+*.log
+/data/
+/core/

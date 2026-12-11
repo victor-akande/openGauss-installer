@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ROOT>
+  <CLUSTER>
+    <PARAM name="clusterName" value="REPLACE_CLUSTER_NAME" />
+    <PARAM name="nodeNames" value="REPLACE_NODE_NAME" />
+    <PARAM name="gaussdbAppPath" value="/opt/huawei/install/app" />
+    <PARAM name="gaussdbLogPath" value="/var/log/omm" />
+    <PARAM name="gaussdbToolPath" value="/opt/huawei/install/om" />
+    <PARAM name="corePath" value="/opt/huawei/install/corefile" />
+    <PARAM name="clusterType" value="single-inst" />
+    <PARAM name="backIp1s" value="REPLACE_NODE_IPV4" />
+  </CLUSTER>
+  <DEVICELIST>
+    <DEVICE sn="REPLACE_NODE_NAME">
+      <PARAM name="name" value="REPLACE_NODE_NAME" />
+      <PARAM name="azName" value="AZ1" />
+      <PARAM name="azPriority" value="1" />
+      <PARAM name="backIp1" value="REPLACE_NODE_IPV4" />
+      <PARAM name="sshIp1" value="REPLACE_NODE_IPV4" />
+      <PARAM name="dataNum" value="1" />
+      <PARAM name="dataPortBase" value="15400" />
+      <PARAM name="dataNode1" value="/opt/huawei/install/data/dn" />
+      <PARAM name="dataNode1_syncNum" value="0" />
+    </DEVICE>
+  </DEVICELIST>
+</ROOT>
