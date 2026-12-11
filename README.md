@@ -10,6 +10,7 @@ A collection of installation and deployment scripts for openGauss, Huawei's ente
     - `one_click_install.sh` - Interactive installer for a single-node openGauss deployment.
     - `1-node.xml` - Single-node cluster XML template.
     - `README_one_click_install.sh.md` - Detailed documentation for the single-node installer.
+    - `README_openEuler_24.03_V7.md` - Guided and one-run V7.0.0 installation for openEuler 24.03 x86_64.
     - `README.md` - Overview of the single-node configuration folder.
   - `multinode/`
     - `one_click_install.sh` - Interactive installer for a primary/standby multinode openGauss deployment.
@@ -81,6 +82,7 @@ sudo ./one_click_install.sh
 Read the single-node installer documentation:
 
 - `installation/singlenode/README_one_click_install.sh.md`
+- For openEuler 24.03 x86_64 with openGauss 7.0.0, use `installation/singlenode/README_openEuler_24.03_V7.md` and its dedicated installer scripts.
 
 ### Multinode Deployment
 
