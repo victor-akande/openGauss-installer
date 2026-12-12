@@ -184,7 +184,9 @@ else
   fail 'Run interactively; the repair requires confirmation before stopping the database.'
 fi
 
-BACKUP_DIR=$(mktemp -d /var/backups/opengauss-dhcp-repair.XXXXXX)
+BACKUP_ROOT='/var/backups'
+mkdir -p -- "$BACKUP_ROOT" || fail "Could not create backup directory: ${BACKUP_ROOT}"
+BACKUP_DIR=$(mktemp -d "${BACKUP_ROOT}/opengauss-dhcp-repair.XXXXXX") || fail "Could not create a protected backup directory under ${BACKUP_ROOT}."
 chmod 0700 "$BACKUP_DIR"
 cp -a /etc/hosts "$CONFIG_FILE" "$POSTGRESQL_CONF" "$PG_HBA_CONF" "$BACKUP_DIR/"
 printf 'Backup saved at %s\n' "$BACKUP_DIR"
