@@ -1,12 +1,12 @@
 # Single-node installation: openGauss 7.0.0 on openEuler 24.03
 
-This guide and installer target **openEuler 24.03 x86_64** with the openGauss **7.0.0 Enterprise** package. The procedure was exercised on openEuler 24.03 LTS SP3. It is intended for a disposable training or evaluation host. It is not a vendor-supported installation product or a production certification.
+This guide and installer target **openEuler 24.03 x86_64** with the openGauss **7.0.0 Enterprise** package. The native-VM procedure was exercised on openEuler 24.03 LTS SP3. The separate [WSL2 guide](wsl2-openeuler-24.03-v7.md) describes a reported lab/evaluation installation, with additional WSL-specific limitations. These workflows are intended for disposable training or evaluation hosts. They are not a vendor-supported installation product or a production certification.
 
 The HCIE training material includes V5 procedures. This host uses V7 because a matching V5 package was not available for the installed OS. Commands, features, and behavior can differ between versions; follow the exam material when answering version-specific questions.
 
 ## Prerequisites
 
-- A clean openEuler 24.03 x86_64 VM with root access, working `dnf`, and internet access.
+- A clean openEuler 24.03 x86_64 VM with root access, working `dnf`, and internet access. For WSL2, follow the additional [WSL2 prerequisites](wsl2-openeuler-24.03-v7.md#prerequisites).
 - Adequate RAM and free disk space under `/opt`; the tested lab VM had 8 vCPU, 30 GiB RAM, and a 50 GB disk. Allow additional space for lab datasets, WAL, backups, and core files.
 - A stable hostname and IPv4 address assigned to the host. Use a DHCP reservation where possible.
 - An interactive terminal. `gs_preinstall` and `gs_install` prompt during setup.
@@ -16,7 +16,7 @@ Do not run this on a host that already has an openGauss installation under `/opt
 
 ## What the installer changes
 
-The installer downloads the official V7 package, verifies its pinned SHA-256, installs the `curl`, `tar`, `bzip2`, and `openblas` OS packages, extracts the database and management packages under `/opt/hcie-opengauss/7.0.0`, installs the DHCP recovery helper at `/opt/hcie-opengauss/7.0.0/repair-dhcp-ip.sh`, appends a node mapping to `/etc/hosts` only when it is missing, and runs the vendor pre-install and install programs.
+The installer downloads the official V7 package, verifies its pinned SHA-256, installs required operating-system packages, extracts the database and management packages under `/opt/hcie-opengauss/7.0.0`, installs the DHCP recovery helper at `/opt/hcie-opengauss/7.0.0/repair-dhcp-ip.sh`, appends a node mapping to `/etc/hosts` only when it is missing, and runs the vendor pre-install and install programs. It saves an atomic, root-owned stage checkpoint at `/opt/hcie-opengauss/7.0.0/.installer-state` so safe, completed stages can be verified and skipped after a failure.
 
 It does not disable SELinux or firewalld, change `sshd_config` or the hostname, alter swap, reboot the host, automate vendor prompts, or save the database password. The vendor pre-install tool may establish temporary root SSH trust during its interactive setup; the installer passes `--delete-root-trust` to request cleanup afterward. Package installation and database deployment require root and `omm` permissions respectively.
 
@@ -25,13 +25,28 @@ It does not disable SELinux or firewalld, change `sshd_config` or the hostname, 
 Clone the repository, review the script, and run it in an interactive terminal:
 
 ```bash
-git clone --branch V7 https://github.com/victor-akande/openGauss-installer.git
+git clone --branch V7-wsl2 https://github.com/victor-akande/openGauss-installer.git
 cd openGauss-installer
 less scripts/install-single-node.sh
 sudo bash scripts/install-single-node.sh
 ```
 
 Enter the node's current hostname and an IPv4 address assigned to a local interface. Review the displayed plan and confirm. The script checks the operating system, architecture, required paths, and package checksum before installation. Read each `gs_preinstall` prompt and respond deliberately.
+
+If a stage fails, fix the reported issue and resume without repeating verified completed stages:
+
+```bash
+sudo bash scripts/install-single-node.sh --resume
+```
+
+The saved hostname and address must still match the running host. A failed or interrupted `gs_preinstall` or `gs_install` may have left partial state; inspect vendor output and logs before deliberately retrying only that stage:
+
+```bash
+sudo bash scripts/install-single-node.sh --resume --retry-stage preinstall
+sudo bash scripts/install-single-node.sh --resume --retry-stage install
+```
+
+Do not delete the checkpoint, package directory, or `/opt/huawei/install` to force a retry. If the checkpoint is missing or inconsistent, inspect the existing database installation and recover it using the vendor tools.
 
 On the matching HCIE lab VM, run the optional [lab tuning helper](host-tuning.md) before installation if the pre-install checks require those same runtime values. Review the host check output on other systems and apply only approved settings.
 
@@ -111,11 +126,12 @@ Confirm openEuler 24.03 x86_64, choose an IPv4 address assigned to the host, and
 ### 2. Install dependencies and fetch the package
 
 ```bash
-dnf install -y curl tar bzip2 openblas
+dnf install -y curl tar bzip2 openblas numactl unixODBC \
+  java-1.8.0-openjdk-headless cronie libaio openssh-server
 mkdir -p /opt/hcie-opengauss/7.0.0
 cd /opt/hcie-opengauss/7.0.0
 curl --fail --location --retry 3 --output openGauss-All-7.0.0-openEuler24.03-x86_64.tar.gz \
-  https://opengauss.obs.cn-south-1.myhuaweicloud.com/7.0.0/openEuler24.03/x86_64/openGauss-All-7.0.0-openEuler24.03-x86_64.tar.gz
+  https://opengauss.obs.cn-south-1.myhuaweicloud.com/7.0.0/openEuler24.03/x86/openGauss-All-7.0.0-openEuler24.03-x86_64.tar.gz
 printf '%s  %s\n' \
   '12a0242549b628a4feba242616cf945b682f3cacecf11d7d86a92107a31c8470' \
   openGauss-All-7.0.0-openEuler24.03-x86_64.tar.gz | sha256sum --check -
@@ -133,7 +149,7 @@ tar -xzf openGauss-OM-7.0.0-openEuler24.03-x86_64.tar.gz
 
 If the all-in-one archive includes the Cluster Manager package and your deployment requires it, extract its matching `openGauss-CM-7.0.0-openEuler24.03-x86_64.tar.gz` archive as well. Confirm the `script/gs_preinstall` and `script/gs_install` files exist before continuing.
 
-Run the supplied host diagnostic and review its results before pre-installation:
+Before running `gs_preinstall`, make sure `sshd` has valid host keys and is active, `crond` is active, and `/usr/bin/crontab` exists. The installer checks these conditions but does not generate keys or start/enable services. Run the supplied host diagnostic and review its results before pre-installation:
 
 ```bash
 /opt/hcie-opengauss/7.0.0/script/gs_checkos -i A
